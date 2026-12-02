@@ -3,8 +3,9 @@ import {
   emailVerificationCodesTable,
   partyMemberTable,
   resetPasswordCodesTable,
+  safeUserColumns,
   usersTable,
-  type SelectUser
+  type UpdateUser
 } from '#lib/db/app/schema.js';
 import {
   createDemoGameSession,
@@ -30,16 +31,19 @@ const baseURL = process.env.BASE_URL || 'http://localhost:5174';
 
 export const getUser = async (userId: string) => {
   try {
-    const user = (await db.select().from(usersTable).where(eq(usersTable.id, userId)).get()) as SelectUser;
+    const row = await db.select().from(usersTable).where(eq(usersTable.id, userId)).get();
+    if (!row) {
+      throw new Error('User not found');
+    }
+    const { passwordHash, googleId, ...user } = row;
     const file = await getFile(user.avatarFileId);
     const thumb = await transformImage(file.location, 'w=164,h=164,fit=cover,gravity=center');
-    const userWithThumb = {
+    return {
       ...user,
-      thumb: thumb,
-      hasPassword: !!user.passwordHash,
-      hasGoogle: !!user.googleId
+      thumb,
+      hasPassword: !!passwordHash,
+      hasGoogle: !!googleId
     };
-    return userWithThumb;
   } catch (error) {
     console.error('Error getting user from table', error);
     throw error;
@@ -48,7 +52,7 @@ export const getUser = async (userId: string) => {
 
 export const getUserByEmail = async (email: string) => {
   try {
-    const user = await db.select().from(usersTable).where(eq(usersTable.email, email)).get();
+    const user = await db.select(safeUserColumns).from(usersTable).where(eq(usersTable.email, email)).get();
 
     if (!user) {
       console.warn('No user found for email:', email);
@@ -69,6 +73,15 @@ export const getUserByEmail = async (email: string) => {
     console.error('Error getting user by email:', error);
     throw error; // Allow unexpected errors to propagate
   }
+};
+
+// The only read of a password hash by email. Use for credential verification, never return it to a client.
+export const getUserCredentialsByEmail = async (email: string) => {
+  return await db
+    .select({ id: usersTable.id, passwordHash: usersTable.passwordHash })
+    .from(usersTable)
+    .where(eq(usersTable.email, email))
+    .get();
 };
 
 export const isEmailInUserTable = async (email: string) => {
@@ -241,7 +254,7 @@ export const resetPassword = async (code: string, password: string, loggedInUser
       .update(usersTable)
       .set({ passwordHash })
       .where(eq(usersTable.id, userDesiringReset.id))
-      .returning()
+      .returning({ id: usersTable.id })
       .get();
     return user;
   } catch (error) {
@@ -309,7 +322,7 @@ export const verifyEmail = async (userId: string, code: string) => {
   }
 };
 
-export const updateUser = async (userId: string, userData: Partial<SelectUser>, newPassword?: string) => {
+export const updateUser = async (userId: string, userData: UpdateUser, newPassword?: string) => {
   try {
     if (newPassword) {
       const passwordHash = await createArgonHash(newPassword);
@@ -343,7 +356,8 @@ export const updateUser = async (userId: string, userData: Partial<SelectUser>, 
       }
     }
 
-    const user = await db.update(usersTable).set(userData).where(eq(usersTable.id, userId)).returning().get();
+    await db.update(usersTable).set(userData).where(eq(usersTable.id, userId)).execute();
+    const user = await getUser(userId);
     return { user, emailWasChanged: emailWasChanged };
   } catch (error) {
     console.error('Error updating user', error);
@@ -371,7 +385,7 @@ export const getRecentParty = async (userId: string) => {
 
 export const getUserByGoogleId = async (googleId: string) => {
   try {
-    const user = await db.select().from(usersTable).where(eq(usersTable.googleId, googleId)).get();
+    const user = await db.select(safeUserColumns).from(usersTable).where(eq(usersTable.googleId, googleId)).get();
 
     if (!user) {
       return null;

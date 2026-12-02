@@ -17,8 +17,8 @@
   // Map partyRole to role for the PartyMember component
   const members = $derived(
     data.members.map((m) => {
-      const { partyRole, role: userRole, ...rest } = m;
-      return { ...rest, role: partyRole, userRole };
+      const { partyRole, ...rest } = m;
+      return { ...rest, role: partyRole };
     })
   );
 

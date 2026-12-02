@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { SelectParty, SelectUser } from '#lib/db/app/schema.js';
+  import type { SafeUser, SelectParty } from '#lib/db/app/schema.js';
   import { type Thumb } from '#lib/server/index.js';
   import { IconChevronDown, IconHeart, IconHeartFilled } from '@tabler/icons-svelte';
   import { IconCheck } from '@tabler/icons-svelte';
@@ -35,7 +35,7 @@
     party,
     isPartyAdmin
   }: {
-    user: SelectUser;
+    user: SafeUser;
     party: SelectParty & Thumb;
     isPartyAdmin: boolean;
   } = $props();

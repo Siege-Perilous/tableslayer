@@ -94,7 +94,7 @@ export const getPartyFromSlug = async (partySlug: string): Promise<SelectParty &
 
 export const getPartyMembers = async (
   partyId: string
-): Promise<Array<SelectUser & { partyRole: PartyRole; partyId: string } & Thumb>> => {
+): Promise<Array<Pick<SelectUser, 'id' | 'name' | 'email'> & { partyRole: PartyRole; partyId: string } & Thumb>> => {
   const memberRelations = await db
     .select({
       id: partyMemberTable.userId,
@@ -102,14 +102,7 @@ export const getPartyMembers = async (
       partyId: partyMemberTable.partyId,
       name: usersTable.name,
       email: usersTable.email,
-      emailVerified: usersTable.emailVerified,
-      avatarFileId: usersTable.avatarFileId,
-      passwordHash: usersTable.passwordHash,
-      favoriteParty: usersTable.favoriteParty,
-      googleId: usersTable.googleId,
-      role: usersTable.role,
-      createdAt: usersTable.createdAt,
-      completedChecklist: usersTable.completedChecklist
+      avatarFileId: usersTable.avatarFileId
     })
     .from(partyMemberTable)
     .innerJoin(usersTable, eq(partyMemberTable.userId, usersTable.id))
@@ -121,8 +114,8 @@ export const getPartyMembers = async (
   for (const member of memberRelations) {
     const file = await getFile(member.avatarFileId);
     const thumb = await transformImage(file.location, 'w=80,h=80,fit=cover,gravity=center');
-    const memberWithThumb = { ...member, thumb: thumb };
-    memberWithThumbs.push(memberWithThumb);
+    const { id, partyRole, name, email } = member;
+    memberWithThumbs.push({ id, partyRole, partyId: member.partyId, name, email, thumb });
   }
 
   return memberWithThumbs;

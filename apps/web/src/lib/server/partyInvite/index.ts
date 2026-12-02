@@ -75,7 +75,7 @@ export type PartyInviteWithDetails = {
     name: string;
     slug: string;
   } & (Thumb | { thumb: null });
-  invitedByUser: SelectUser & Thumb;
+  invitedByUser: Pick<SelectUser, 'name' | 'email'> & Thumb;
 };
 
 export const getPartyInvitesForEmail = async (email: string): Promise<PartyInviteWithDetails[]> => {
@@ -98,7 +98,8 @@ export const getPartyInvitesForEmail = async (email: string): Promise<PartyInvit
 
     return await Promise.all(
       invitesWithPartyInfo.map(async (inviteWithParty) => {
-        const invitedByUser = await getUser(inviteWithParty.invite.invitedBy);
+        const { name, email, thumb: inviterThumb } = await getUser(inviteWithParty.invite.invitedBy);
+        const invitedByUser = { name, email, thumb: inviterThumb };
 
         if (!inviteWithParty.avatarLocation) {
           return {
@@ -150,7 +151,8 @@ export const getPartyInvitesForCode = async (code: string): Promise<PartyInviteW
       throw new Error('No party invite found for code');
     }
 
-    const invitedByUser: SelectUser & Thumb = await getUser(inviteWithParty.invite.invitedBy);
+    const inviter = await getUser(inviteWithParty.invite.invitedBy);
+    const invitedByUser = { name: inviter.name, email: inviter.email, thumb: inviter.thumb };
 
     const thumb = inviteWithParty.party.avatarLocation
       ? await transformImage(inviteWithParty.party.avatarLocation, 'w=80,h=80,fit=cover,gravity=center')

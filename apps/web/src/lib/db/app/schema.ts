@@ -38,6 +38,21 @@ export type UserRole = (typeof VALID_USER_ROLES)[number];
 export type InsertUser = typeof usersTable.$inferInsert;
 export type SelectUser = typeof usersTable.$inferSelect;
 
+// passwordHash and googleId must never leave the server. Read users through these unless verifying credentials.
+export type SafeUser = Omit<SelectUser, 'passwordHash' | 'googleId'>;
+
+export const safeUserColumns = {
+  id: usersTable.id,
+  name: usersTable.name,
+  email: usersTable.email,
+  emailVerified: usersTable.emailVerified,
+  avatarFileId: usersTable.avatarFileId,
+  favoriteParty: usersTable.favoriteParty,
+  role: usersTable.role,
+  createdAt: usersTable.createdAt,
+  completedChecklist: usersTable.completedChecklist
+};
+
 // Create base insert schema from drizzle
 const baseInsertUserSchema = createInsertSchema(usersTable);
 
@@ -46,15 +61,15 @@ export const insertUserSchema = baseInsertUserSchema.extend({
   email: z.email()
 });
 
-export const selectUserSchema = createSelectSchema(usersTable);
+// Only the fields a user may change on their own account. googleId can only be cleared (unlink).
+export const updateUserSchema = createUpdateSchema(usersTable)
+  .pick({ name: true, avatarFileId: true, favoriteParty: true })
+  .extend({
+    email: z.email().optional(),
+    googleId: z.null().optional()
+  });
 
-// Create base update schema from drizzle
-const baseUpdateUserSchema = createUpdateSchema(usersTable);
-
-// Extend the update schema with custom email validation
-export const updateUserSchema = baseUpdateUserSchema.extend({
-  email: z.email().optional()
-});
+export type UpdateUser = z.infer<typeof updateUserSchema>;
 
 export const filesTable = sqliteTable('files', {
   id: integer('id').primaryKey({ autoIncrement: true }),

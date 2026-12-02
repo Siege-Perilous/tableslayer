@@ -5,7 +5,7 @@ description: Data-layer patterns for apps/web — apiFactory error semantics, mu
 
 # apps/web data & server patterns
 
-> **Freshness**: last verified 2026-10-29 (SvelteKit 3).
+> **Freshness**: last verified 2026-12-02 (SvelteKit 3).
 > **SvelteKit 3 conventions**: import app code as `#lib/<path>.js` (explicit `.js` extension, `$lib` is gone); Kit config lives in `vite.config.ts` inside `sveltekit({...})` (no `svelte.config.js`); use `$app/env` (not `$app/environment`) and `$app/state` (not `$app/stores`); `redirect()` to an external URL needs `{ external: true }`.
 > Authoritative deep-dives (verified current): `docs/yjs-sync-architecture.md`, `docs/undo-redo-architecture.md`, `docs/grid-system-architecture.md`, `docs/playwright-testing-guide.md`. Prefer them over re-deriving.
 > Anchor files at the bottom — if one is missing/renamed, the code wins; update this skill.
@@ -32,7 +32,7 @@ All in `src/lib/queries/*.ts`, one file per domain. `mutationFactory` (`src/lib/
 
 - **Invalidation default**: no `onSuccess` → `invalidateAll()` (full load re-run). Hooks pass `onSuccess: async () => { return; }` to **opt out** — required for realtime-doc flows so a doc write doesn't trigger a pointless reload (see `queries/scenes.ts`, `queries/gameSessions.ts`).
 - Components wrap `mutation.mutateAsync` in `handleMutation({ mutation, formLoadingState, toastMessages, … })` (same file) for loading state + `addToast` feedback.
-- Queries use TanStack `createQuery` directly (no factory) — see `queries/users.ts`.
+- Queries use TanStack `createQuery` directly (no factory) — see `createPartyLiveStateQuery` in `queries/realtimeActivity.ts`.
 
 ## Database (drizzle + Turso/libSQL)
 
@@ -74,6 +74,8 @@ Custom session-token auth (oslojs), not a library. `src/lib/server/auth.ts`: tok
 
 - Page protection: the `(app)` route-group layout guard (`routes/(app)/+layout.server.ts` → redirect to /login). Everything under `(app)/` is authed.
 - API protection: inline per-handler (`throw new Error('Unauthorized')`), plus `isUserInParty`/`isUserAdminInParty` for party-scoped resources.
+- **User rows**: `passwordHash` and `googleId` never leave the server. Read users with `safeUserColumns` / type them as `SafeUser` (both in `schema.ts`); `locals.user`, `getUser`, `getUserByEmail` are already safe. Only `getUserCredentialsByEmail` (login) and `updateUser` read the hash. Never `db.select().from(usersTable)` into a response, and select only the columns a page needs for other users (see `getPartyMembers`).
+- `updateUserSchema` is a whitelist (`name`, `email`, `avatarFileId`, `favoriteParty`, `googleId: null`). Never widen it to the full drizzle update schema — `role` and `emailVerified` live on the same row.
 
 ## Quick map: uploads, Stripe, email, env
 
