@@ -3,10 +3,11 @@ import {
   getActiveSceneForParty,
   getPartyFromSlug,
   getPartyGameSessions,
-  getUser
+  getUser,
+  isUserInParty
 } from '#lib/server/index.js';
 import { getSceneList } from '#lib/server/scene/index.js';
-import { redirect } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 
 // Shell-only load: auth, party, session routing data, and the active scene row so
@@ -29,6 +30,11 @@ export const load: PageServerLoad = async (event) => {
   const user = await getUser(event.locals.user.id);
   if (!user) {
     return redirect(302, '/login');
+  }
+
+  // The [party] layout also checks membership, but a data request can skip layout loads, so check here too
+  if (!(await isUserInParty(user.id, party.id))) {
+    error(404, 'Not found');
   }
 
   const [activeGameSession, allGameSessions, activeScene] = await Promise.all([

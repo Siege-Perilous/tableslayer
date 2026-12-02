@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { type SelectUser, type PartyRole, VALID_PARTY_ROLES } from '#lib/db/app/schema.js';
+  import { type SafeUser, type SelectUser, type PartyRole, VALID_PARTY_ROLES } from '#lib/db/app/schema.js';
   import {
     Hr,
     Text,
@@ -20,9 +20,8 @@
   import { getPathAfterLeavingParty } from '#lib/utils/index.js';
   import type { Snippet } from 'svelte';
 
-  type PartyMember = Omit<SelectUser, 'role'> & {
+  type PartyMember = Pick<SelectUser, 'id' | 'name' | 'email'> & {
     role: PartyRole;
-    userRole?: SelectUser['role'];
     partyId: string;
     thumb: { url: string; resizedUrl: string };
   };
@@ -30,7 +29,7 @@
   type PartyMemberProps = {
     member: PartyMember;
     isPartyAdmin: boolean;
-    user: SelectUser;
+    user: SafeUser;
   };
   type RoleOption = { value: PartyRole; label: string };
 

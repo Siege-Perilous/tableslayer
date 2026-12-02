@@ -1,6 +1,6 @@
 import { VALID_PARTY_PLANS } from '#lib/db/app/schema.js';
 import { apiFactory } from '#lib/factories/index.js';
-import { getParty, getUser, isStripeEnabled, updateParty } from '#lib/server/index.js';
+import { getParty, getUser, isStripeEnabled, requirePartyRole, updateParty } from '#lib/server/index.js';
 import Stripe from 'stripe';
 import { z } from 'zod';
 
@@ -39,11 +39,9 @@ export const POST = apiFactory(
         throw new Error('Missing required fields');
       }
 
-      if (!event.locals.user) {
-        throw new Error('Unauthorized');
-      }
+      const userId = await requirePartyRole(event.locals.user?.id, partyId, 'admin');
 
-      const user = await getUser(event.locals.user.id);
+      const user = await getUser(userId);
 
       if (!user) {
         throw new Error('User not found');
@@ -79,8 +77,8 @@ export const POST = apiFactory(
       const mode = plan === 'lifetime' ? 'payment' : 'subscription';
 
       // Create the session config
-      const sessionConfig: Parameters<typeof stripe.checkout.sessions.create>[0] = {
-        payment_method_types: ['card'],
+      const sessionConfig: Stripe.Checkout.SessionCreateParams = {
+        allowed_payment_method_types: ['card'],
         allow_promotion_codes: true,
         mode,
         customer: stripeCustomerId,

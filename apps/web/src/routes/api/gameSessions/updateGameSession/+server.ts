@@ -1,6 +1,11 @@
 import { updateGameSessionSchema } from '#lib/db/app/schema.js';
 import { apiFactory } from '#lib/factories/index.js';
-import { isUserAdminInParty, SlugConflictError, updateGameSession } from '#lib/server/index.js';
+import {
+  requireGameSessionInParty,
+  requirePartyRole,
+  SlugConflictError,
+  updateGameSession
+} from '#lib/server/index.js';
 import { z } from 'zod';
 
 const validationSchema = z.object({
@@ -16,9 +21,8 @@ export const POST = apiFactory(
     try {
       const { partyId, gameSessionId, gameSessionData } = body;
 
-      if (!locals.user?.id || !isUserAdminInParty(locals.user.id, partyId)) {
-        throw new Error('Must be an admin to update a game session');
-      }
+      await requirePartyRole(locals.user?.id, partyId, 'admin');
+      await requireGameSessionInParty(gameSessionId, partyId);
 
       const gameSession = await updateGameSession(gameSessionId, gameSessionData);
 

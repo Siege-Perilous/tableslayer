@@ -1,5 +1,5 @@
 import { apiFactory } from '#lib/factories/index.js';
-import { generatePresignedWriteUrl } from '#lib/server/index.js';
+import { canUserWriteFileKey, generatePresignedWriteUrl, getMaxUploadBytes } from '#lib/server/index.js';
 import { z } from 'zod';
 
 const validationSchema = z.object({
@@ -13,18 +13,24 @@ const validationSchema = z.object({
   contentType: z
     .string()
     .min(1, 'Content type cannot be empty')
-    .regex(/^[-\w]+\/[-\w]+$/, 'Invalid content type format')
+    .regex(/^[-\w]+\/[-\w]+$/, 'Invalid content type format'),
+  contentLength: z.number().int().positive('File cannot be empty')
 });
 
 export const POST = apiFactory(
   async ({ body, locals }) => {
-    if (!locals.user?.id) {
+    const { fileName, contentType, contentLength } = body;
+
+    if (!locals.user?.id || !(await canUserWriteFileKey(locals.user.id, fileName))) {
       throw new Error('Unauthorized');
     }
-    const { fileName, contentType } = body;
 
-    // Generate presigned URL
-    const signedUrl = await generatePresignedWriteUrl(fileName, contentType);
+    const maxBytes = getMaxUploadBytes(contentType);
+    if (contentLength > maxBytes) {
+      throw new Error(`File size exceeds the ${maxBytes / (1024 * 1024)}MB limit`);
+    }
+
+    const signedUrl = await generatePresignedWriteUrl(fileName, contentType, contentLength);
     return { signedUrl };
   },
   {

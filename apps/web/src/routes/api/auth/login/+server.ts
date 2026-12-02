@@ -1,5 +1,10 @@
 import { apiFactory } from '#lib/factories/index.js';
-import { createSession, generateSessionToken, getUserByEmail, setSessionTokenCookie } from '#lib/server/index.js';
+import {
+  createSession,
+  generateSessionToken,
+  getUserCredentialsByEmail,
+  setSessionTokenCookie
+} from '#lib/server/index.js';
 import { verifyArgonHash } from '#lib/utils/hash.js';
 import { z } from 'zod';
 
@@ -16,7 +21,7 @@ export const POST = apiFactory(
       }
       const { email, password } = event.body;
 
-      const existingUser = await getUserByEmail(email);
+      const existingUser = await getUserCredentialsByEmail(email);
       if (!existingUser) {
         throw new Error('Incorrect email or password');
       }
@@ -32,7 +37,7 @@ export const POST = apiFactory(
       }
 
       const token = generateSessionToken();
-      await createSession(token, existingUser.id.toString());
+      await createSession(token, existingUser.id);
       setSessionTokenCookie(event, token);
 
       return { success: true };

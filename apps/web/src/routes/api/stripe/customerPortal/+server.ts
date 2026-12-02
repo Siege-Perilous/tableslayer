@@ -1,5 +1,5 @@
 import { apiFactory } from '#lib/factories/index.js';
-import { getParty, isStripeEnabled } from '#lib/server/index.js';
+import { getParty, isStripeEnabled, requirePartyRole } from '#lib/server/index.js';
 import Stripe from 'stripe';
 import { z } from 'zod';
 
@@ -26,9 +26,7 @@ export const POST = apiFactory(
         throw new Error('Missing required fields');
       }
 
-      if (!event.locals.user) {
-        throw new Error('Unauthorized');
-      }
+      await requirePartyRole(event.locals.user?.id, partyId, 'admin');
 
       const party = await getParty(partyId);
       if (!party || !party.stripeCustomerId) {

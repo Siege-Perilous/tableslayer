@@ -4,8 +4,8 @@ import { createParty, SlugConflictError } from '#lib/server/index.js';
 import { z } from 'zod';
 
 const validationSchema = z.object({
-  // Allow slug to be optional, since it's generated on the server
-  partyData: insertPartySchema.omit({ slug: true }).optional()
+  // Only the name and avatar come from the client; slug, plan and billing fields are set on the server
+  partyData: insertPartySchema.pick({ name: true, avatarFileId: true }).partial().optional()
 });
 
 export const POST = apiFactory(

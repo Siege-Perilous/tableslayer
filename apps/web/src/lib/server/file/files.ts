@@ -1,9 +1,16 @@
 import { db } from '#lib/db/app/index.js';
-import { filesTable, userFilesTable } from '#lib/db/app/schema.js';
+import {
+  filesTable,
+  gameSessionTable,
+  markerTable,
+  partyMemberTable,
+  sceneTable,
+  userFilesTable
+} from '#lib/db/app/schema.js';
 import { CopyObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { randomUUID } from 'crypto';
-import { eq } from 'drizzle-orm';
+import { and, eq, like, or } from 'drizzle-orm';
 import type { Readable } from 'stream';
 
 // Setup R2 Client
@@ -263,15 +270,82 @@ export const generatePresignedReadUrl = async (fileName: string): Promise<string
   return signedUrl;
 };
 
-export const generatePresignedWriteUrl = async (fileName: string, contentType: string): Promise<string> => {
+const MB = 1024 * 1024;
+
+// Mirrors the client-side limits in queries/file.ts: 100MB for video and GIF maps, 15MB for everything else
+export const getMaxUploadBytes = (contentType: string): number =>
+  contentType.startsWith('video/') || contentType === 'image/gif' ? 100 * MB : 15 * MB;
+
+// The content length and type are part of the signature, so the URL only accepts an upload of exactly
+// the size and type that were checked. The expiry only limits when the upload may start.
+export const generatePresignedWriteUrl = async (
+  fileName: string,
+  contentType: string,
+  contentLength: number
+): Promise<string> => {
   const command = new PutObjectCommand({
     Bucket: process.env.CLOUDFLARE_R2_BUCKET_NAME!,
     Key: fileName,
-    ContentType: contentType
+    ContentType: contentType,
+    ContentLength: contentLength
   });
 
-  const signedUrl = await getSignedUrl(r2, command, { expiresIn: 3600 });
+  const signedUrl = await getSignedUrl(r2, command, {
+    expiresIn: 15 * 60,
+    signableHeaders: new Set(['content-length', 'content-type'])
+  });
   return signedUrl;
+};
+
+const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+const UPLOAD_KEY_PATTERN = new RegExp(`^([a-z-]+)/(${UUID})(?:/${UUID})?\\.[a-z0-9]+$`, 'i');
+const SCENE_ASSET_FOLDERS = ['fog', 'thumbnail', 'annotations', 'map'];
+
+/**
+ * Decides whether a user may get a presigned write URL for an R2 key.
+ * Keys must look like `folder/<uuid>.<ext>` (or `folder/<uuid>/<uuid>.<ext>`), which keeps shared
+ * static assets out of reach. A key that belongs to an existing scene or marker needs membership
+ * of its party (viewers included, since they edit scenes from the play route). Any other key that already has a file row can only be rewritten by a user who owns it.
+ */
+export const canUserWriteFileKey = async (userId: string, key: string): Promise<boolean> => {
+  const match = UPLOAD_KEY_PATTERN.exec(key);
+  if (!match) return false;
+  const [, folder, id] = match;
+
+  const sceneId =
+    folder === 'marker'
+      ? (await db.select({ sceneId: markerTable.sceneId }).from(markerTable).where(eq(markerTable.id, id)).get())
+          ?.sceneId
+      : SCENE_ASSET_FOLDERS.includes(folder)
+        ? id
+        : undefined;
+
+  if (sceneId) {
+    const owner = await db
+      .select({ partyId: gameSessionTable.partyId })
+      .from(sceneTable)
+      .innerJoin(gameSessionTable, eq(sceneTable.gameSessionId, gameSessionTable.id))
+      .where(eq(sceneTable.id, sceneId))
+      .get();
+
+    if (owner) {
+      const member = await db
+        .select({ role: partyMemberTable.role })
+        .from(partyMemberTable)
+        .where(and(eq(partyMemberTable.userId, userId), eq(partyMemberTable.partyId, owner.partyId)))
+        .get();
+      return !!member;
+    }
+  }
+
+  const existingFiles = await db
+    .select({ ownerId: userFilesTable.userId })
+    .from(filesTable)
+    .leftJoin(userFilesTable, eq(userFilesTable.fileId, filesTable.id))
+    .where(or(eq(filesTable.location, key), like(filesTable.location, `${key}?%`)))
+    .all();
+
+  return existingFiles.length === 0 || existingFiles.some((file) => file.ownerId === userId);
 };
 
 export const createUserFileFromLocation = async (location: string, userId: string) => {
