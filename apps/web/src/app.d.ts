@@ -6,8 +6,8 @@ declare global {
     // interface PageData {}
     // interface Platform {}
     interface Locals {
-      user: User | null;
-      session: Session | null;
+      user: import('#lib/db/app/schema.js').SafeUser | null;
+      session: import('#lib/db/app/schema.js').SelectSession | null;
       promo?: string;
     }
   }

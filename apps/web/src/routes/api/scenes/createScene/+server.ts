@@ -1,6 +1,6 @@
 import { insertSceneSchema } from '#lib/db/app/schema.js'; // Use or create a schema for scene creation
 import { apiFactory } from '#lib/factories/index.js';
-import { createScene, isUserInParty } from '#lib/server/index.js';
+import { createScene, requireGameSessionInParty, requirePartyRole } from '#lib/server/index.js';
 import { z } from 'zod';
 
 const validationSchema = z.object({
@@ -15,9 +15,8 @@ export const POST = apiFactory(
   async ({ body, locals }) => {
     const { partyId, sceneData } = body;
 
-    if (!locals.user?.id || !isUserInParty(locals.user.id, partyId)) {
-      throw new Error('Unauthorized');
-    }
+    await requirePartyRole(locals.user?.id, partyId);
+    await requireGameSessionInParty(sceneData.gameSessionId, partyId);
 
     const scene = await createScene(sceneData);
 

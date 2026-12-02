@@ -1,4 +1,4 @@
-import type { SelectUser } from '#lib/db/app/schema.js';
+import type { SafeUser, UpdateUser } from '#lib/db/app/schema.js';
 import { mutationFactory } from '#lib/factories/index.js';
 
 export const useAuthLoginMutation = () => {
@@ -63,8 +63,8 @@ export const useAuthChangeEmailMutation = () => {
 
 export const useUpdateUserMutation = () => {
   return mutationFactory<
-    { userData: Partial<SelectUser>; newPassword?: string },
-    { success: boolean; user: SelectUser; emailWasChanged: boolean }
+    { userData: UpdateUser; newPassword?: string },
+    { success: boolean; user: SafeUser; emailWasChanged: boolean }
   >({
     mutationKey: ['updateUser'],
     endpoint: '/api/auth/updateUser',

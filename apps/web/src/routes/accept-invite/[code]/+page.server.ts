@@ -3,20 +3,23 @@ import {
   generateSessionToken,
   getPartyInvitesForCode,
   getUserByEmail,
+  hashCopiedInviteCode,
+  hashEmailedInviteCode,
   isEmailInUserTable,
   setSessionTokenCookie
 } from '#lib/server/index.js';
-import { createSha256Hash } from '#lib/utils/hash.js';
 import { isRedirect, redirect } from '@sveltejs/kit';
 import { setToastCookie } from '@tableslayer/ui';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
   const inviteCode = event.params.code;
-  const hashedInviteCode = await createSha256Hash(inviteCode);
 
   try {
-    const invite = await getPartyInvitesForCode(hashedInviteCode);
+    // Only a code that arrived by email proves the visitor controls the invited inbox.
+    // A link copied by a party admin is looked up separately and never logs anyone in.
+    const emailedInvite = await getPartyInvitesForCode(await hashEmailedInviteCode(inviteCode));
+    const invite = emailedInvite ?? (await getPartyInvitesForCode(await hashCopiedInviteCode(inviteCode)));
     const { user } = await event.parent();
 
     if (!invite) {
@@ -31,6 +34,16 @@ export const load: PageServerLoad = async (event) => {
     if (!user) {
       console.log('User not logged in');
       const userExistsAlready = await isEmailInUserTable(invite.invite.email);
+
+      if (userExistsAlready && !emailedInvite) {
+        event.cookies.set('redirect_after_login', '/accept-invite/' + inviteCode, {
+          path: '/',
+          httpOnly: true,
+          sameSite: 'lax',
+          maxAge: 60 * 10
+        });
+        return redirect(302, '/login');
+      }
 
       if (userExistsAlready) {
         // Since code comes by email, we can just log them in

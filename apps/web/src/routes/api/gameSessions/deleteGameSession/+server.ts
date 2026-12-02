@@ -1,5 +1,5 @@
 import { apiFactory } from '#lib/factories/index.js';
-import { deleteGameSession, isUserAdminInParty } from '#lib/server/index.js';
+import { deleteGameSession, requireGameSessionInParty, requirePartyRole } from '#lib/server/index.js';
 import { requestPartyRoomResync } from '#lib/server/realtime/index.js';
 import { z } from 'zod';
 
@@ -12,9 +12,8 @@ export const POST = apiFactory(
   async ({ body, locals }) => {
     const { partyId, gameSessionId } = body;
 
-    if (!locals.user?.id || !isUserAdminInParty(locals.user.id, partyId)) {
-      throw new Error('Must be an admin to create a game session');
-    }
+    await requirePartyRole(locals.user?.id, partyId, 'admin');
+    await requireGameSessionInParty(gameSessionId, partyId);
 
     await deleteGameSession(gameSessionId);
 

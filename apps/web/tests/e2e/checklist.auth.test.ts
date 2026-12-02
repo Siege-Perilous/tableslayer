@@ -4,6 +4,7 @@ import {
   clickCanvasCenter,
   createPartyAndSession,
   gotoWithRetry,
+  signUpNewUser,
   waitForSceneEditor
 } from './helpers/test-helpers';
 
@@ -197,7 +198,12 @@ test.describe('Checklist feature tour', () => {
     await expect(checkIcon).toBeVisible({ timeout: 5000 });
   });
 
-  test('should persist checklist completion across page reload', async ({ page }) => {
+  test('should persist checklist completion across page reload', async ({ browser, baseURL }) => {
+    // The checklist is saved per user as one whole list, and every open editor writes its own copy.
+    // Other tests share the stored account and run in parallel, so they can overwrite the item this
+    // test just saved. A fresh user keeps the saved list to this test alone.
+    const { context, page } = await signUpNewUser(browser, baseURL!, `playwright+checklist${Date.now()}@test.com`);
+
     // Set viewport large enough to show the Learn button
     await page.setViewportSize({ width: 1280, height: 800 });
 
@@ -265,5 +271,7 @@ test.describe('Checklist feature tour', () => {
       const checkIcon = clickedCheckbox.locator('svg');
       await expect(checkIcon).toBeVisible({ timeout: 5000 });
     }
+
+    await context.close();
   });
 });

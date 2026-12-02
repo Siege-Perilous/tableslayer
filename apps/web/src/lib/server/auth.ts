@@ -1,11 +1,11 @@
 import { db } from '#lib/db/app/index.js';
-import { sessionTable, usersTable, type SelectSession, type SelectUser } from '#lib/db/app/schema.js';
+import { safeUserColumns, sessionTable, usersTable, type SafeUser, type SelectSession } from '#lib/db/app/schema.js';
 import { sha256 } from '@oslojs/crypto/sha2';
 import { encodeBase32LowerCaseNoPadding, encodeHexLowerCase } from '@oslojs/encoding';
 import type { RequestEvent } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 
-export type SessionValidationResult = { session: SelectSession; user: SelectUser } | { session: null; user: null };
+export type SessionValidationResult = { session: SelectSession; user: SafeUser } | { session: null; user: null };
 
 export function generateSessionToken(): string {
   const bytes = new Uint8Array(20);
@@ -28,7 +28,7 @@ export async function createSession(token: string, userId: string): Promise<Sele
 export async function validateSessionToken(token: string): Promise<SessionValidationResult> {
   const sessionId = encodeHexLowerCase(sha256(new TextEncoder().encode(token)));
   const result = await db
-    .select({ user: usersTable, session: sessionTable })
+    .select({ user: safeUserColumns, session: sessionTable })
     .from(sessionTable)
     .innerJoin(usersTable, eq(sessionTable.userId, usersTable.id))
     .where(eq(sessionTable.id, sessionId));

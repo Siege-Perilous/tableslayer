@@ -1,12 +1,12 @@
 import { db } from '#lib/db/app/index.js';
-import { apiKeysTable, usersTable, type SelectUser } from '#lib/db/app/schema.js';
+import { apiKeysTable, safeUserColumns, usersTable, type SafeUser } from '#lib/db/app/schema.js';
 import { sha256 } from '@oslojs/crypto/sha2';
 import { encodeBase32LowerCaseNoPadding, encodeHexLowerCase } from '@oslojs/encoding';
 import { and, eq } from 'drizzle-orm';
 
 const API_KEY_PREFIX = 'ts_';
 
-export type ApiKeyValidationResult = { user: SelectUser } | null;
+export type ApiKeyValidationResult = { user: SafeUser } | null;
 
 export const generateApiKeyToken = (): string => {
   const bytes = new Uint8Array(20);
@@ -45,7 +45,7 @@ export const validateApiKey = async (key: string): Promise<ApiKeyValidationResul
   const result = await db
     .select({
       apiKey: apiKeysTable,
-      user: usersTable
+      user: safeUserColumns
     })
     .from(apiKeysTable)
     .innerJoin(usersTable, eq(apiKeysTable.userId, usersTable.id))

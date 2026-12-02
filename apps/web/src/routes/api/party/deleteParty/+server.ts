@@ -1,5 +1,5 @@
 import { apiFactory } from '#lib/factories/index.js';
-import { deleteParty, isUserInParty } from '#lib/server/index.js';
+import { deleteParty, requirePartyRole } from '#lib/server/index.js';
 import { z } from 'zod';
 
 const validationSchema = z.object({
@@ -10,9 +10,7 @@ export const POST = apiFactory(
   async ({ body, locals }) => {
     const { partyId } = body;
 
-    if (!locals.user?.id || !isUserInParty(locals.user.id, partyId)) {
-      throw new Error('Unauthorized');
-    }
+    await requirePartyRole(locals.user?.id, partyId, 'admin');
 
     await deleteParty(partyId);
 
