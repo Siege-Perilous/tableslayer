@@ -2,7 +2,7 @@ import { VALID_PARTY_ROLES } from '#lib/db/app/schema.js';
 import { apiFactory } from '#lib/factories/index.js';
 import {
   createPartyInvite,
-  isUserInParty,
+  requirePartyRole,
   UserAlreadyInPartyError,
   UserAlreadyInvitedError
 } from '#lib/server/index.js';
@@ -19,10 +19,7 @@ export const POST = apiFactory(
     try {
       const { email, partyId, role } = body;
 
-      if (!locals.user?.id || !isUserInParty(locals.user.id, partyId)) {
-        throw new Error('Unauthorized');
-      }
-      const invitedBy = locals.user.id;
+      const invitedBy = await requirePartyRole(locals.user?.id, partyId, 'admin');
 
       const partyInvite = await createPartyInvite(email, partyId, invitedBy, role);
 
@@ -38,6 +35,7 @@ export const POST = apiFactory(
           }
         ]);
       }
+      throw error;
     }
   },
   {

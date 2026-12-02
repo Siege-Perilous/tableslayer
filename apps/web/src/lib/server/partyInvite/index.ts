@@ -17,6 +17,15 @@ import { sendPartyInviteEmail } from '../email';
 import { UserAlreadyInPartyError, UserAlreadyInvitedError } from '../errors';
 import { isUserInParty } from '../party/getParty';
 
+// Invite codes reach people two ways. An emailed code is stored as its bare hash and proves control of the
+// inbox, so it may log the invited user in. A code copied by a party admin is stored with this prefix and
+// never logs anyone in. The prefix is on the stored value (not the hashed input) so one cannot be forged
+// from the other.
+const COPIED_INVITE_PREFIX = 'link:';
+
+export const hashEmailedInviteCode = async (code: string) => await createSha256Hash(code);
+export const hashCopiedInviteCode = async (code: string) => COPIED_INVITE_PREFIX + (await createSha256Hash(code));
+
 export const createPartyInvite = async (email: string, partyId: string, invitedBy: string, role: PartyRole) => {
   try {
     // Check if an invite already exists for the email and party
@@ -44,7 +53,7 @@ export const createPartyInvite = async (email: string, partyId: string, invitedB
       }
     }
     const inviteCode = uuidv4();
-    const hashedInviteCode = await createSha256Hash(inviteCode);
+    const hashedInviteCode = await hashEmailedInviteCode(inviteCode);
 
     // Generate the invite code and create the invite
     const newInvite = await db
@@ -129,7 +138,7 @@ export const getPartyInvitesForEmail = async (email: string): Promise<PartyInvit
   }
 };
 
-export const getPartyInvitesForCode = async (code: string): Promise<PartyInviteWithDetails> => {
+export const getPartyInvitesForCode = async (code: string): Promise<PartyInviteWithDetails | null> => {
   try {
     const inviteWithParty = await db
       .select({
@@ -148,7 +157,7 @@ export const getPartyInvitesForCode = async (code: string): Promise<PartyInviteW
       .get();
 
     if (!inviteWithParty) {
-      throw new Error('No party invite found for code');
+      return null;
     }
 
     const inviter = await getUser(inviteWithParty.invite.invitedBy);
@@ -236,12 +245,12 @@ export const deletePartyInviteByEmail = async (partyId: string, email: string) =
 export const resendPartyInvite = async (partyId: string, email: string): Promise<SelectPartyInvite> => {
   try {
     const inviteCode = uuidv4();
-    const hashedInviteCode = await createSha256Hash(inviteCode);
+    const hashedInviteCode = await hashEmailedInviteCode(inviteCode);
 
     const invite = await db
       .update(partyInviteTable)
       .set({ code: hashedInviteCode })
-      .where(eq(partyInviteTable.email, email))
+      .where(and(eq(partyInviteTable.email, email), eq(partyInviteTable.partyId, partyId)))
       .returning()
       .get();
 
@@ -261,7 +270,7 @@ export const resendPartyInvite = async (partyId: string, email: string): Promise
 export const refreshPartyInviteLink = async (partyId: string, email: string): Promise<{ inviteUrl: string }> => {
   try {
     const inviteCode = uuidv4();
-    const hashedInviteCode = await createSha256Hash(inviteCode);
+    const hashedInviteCode = await hashCopiedInviteCode(inviteCode);
 
     const invite = await db
       .update(partyInviteTable)

@@ -1,5 +1,5 @@
 import { apiFactory } from '#lib/factories/index.js';
-import { isUserInParty, updatePartyMember } from '#lib/server/index.js';
+import { requirePartyRole, updatePartyMember } from '#lib/server/index.js';
 import { z } from 'zod';
 
 const updatePartyMemberSchema = z.object({
@@ -10,9 +10,7 @@ const updatePartyMemberSchema = z.object({
 
 export const POST = apiFactory(
   async ({ body, locals }) => {
-    if (!locals.user?.id || !isUserInParty(locals.user.id, body.partyId)) {
-      throw new Error('Unauthorized');
-    }
+    await requirePartyRole(locals.user?.id, body.partyId, 'admin');
 
     const partyMember = await updatePartyMember(body);
 

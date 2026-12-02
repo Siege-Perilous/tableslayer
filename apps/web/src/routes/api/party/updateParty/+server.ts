@@ -1,6 +1,6 @@
 import { updatePartySchema } from '#lib/db/app/schema.js';
 import { apiFactory } from '#lib/factories/index.js';
-import { isUserInParty, SlugConflictError, updateParty } from '#lib/server/index.js';
+import { requirePartyRole, SlugConflictError, updateParty } from '#lib/server/index.js';
 import { z } from 'zod';
 
 const updatePartyDetails = z.object({
@@ -13,9 +13,7 @@ export const POST = apiFactory(
     try {
       const { partyId, partyData } = body;
 
-      if (!locals.user?.id || !isUserInParty(locals.user.id, partyId)) {
-        throw new Error('Unauthorized');
-      }
+      await requirePartyRole(locals.user?.id, partyId, 'admin');
 
       const party = await updateParty(partyId, partyData);
       return { success: true, party };

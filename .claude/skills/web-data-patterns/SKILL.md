@@ -22,7 +22,7 @@ Defined in `apps/web/src/lib/factories/apiFactory.ts`. `apiFactory<Body>(handler
 - Anything else → 500 + `Sentry.captureException`.
 - Response shape is always `{ success, status, message, errors? }` — `FormMutationError` on the client matches it.
 
-Canonical endpoint (`src/routes/api/scenes/createScene/+server.ts`): build the schema from drizzle-zod exports (`insertSceneSchema.extend(...)`), auth-check inline (`locals.user?.id` + `isUserInParty`), delegate business logic to a `#lib/server/index.js` domain function.
+Canonical endpoint (`src/routes/api/scenes/createScene/+server.ts`): build the schema from drizzle-zod exports (`insertSceneSchema.extend(...)`), auth-check with `await requirePartyRole(locals.user?.id, partyId)` (+ `requireGameSessionInParty` when the body carries a session id), delegate business logic to a `#lib/server/index.js` domain function.
 
 **Exception:** the Stripe webhook (`api/stripe/webhook/+server.ts`) is a raw RequestHandler — it needs the raw body for signature verification. Internal endpoints (`/api/internal/*`) are token-guarded via `assertInternalRequest` (x-internal-token vs `INTERNAL_API_TOKEN`), no user session.
 
@@ -73,7 +73,12 @@ PartyServer (Cloudflare Workers + Durable Objects, `apps/web/partyserver/`) + Y.
 Custom session-token auth (oslojs), not a library. `src/lib/server/auth.ts`: token in httpOnly `session` cookie; session id = SHA-256 of token; 30-day expiry, sliding renewal at 15 days. `hooks.server.ts` populates `locals.user`/`locals.session` (+ Sentry, prod-only).
 
 - Page protection: the `(app)` route-group layout guard (`routes/(app)/+layout.server.ts` → redirect to /login). Everything under `(app)/` is authed.
-- API protection: inline per-handler (`throw new Error('Unauthorized')`), plus `isUserInParty`/`isUserAdminInParty` for party-scoped resources.
+- API protection: inline per-handler (`throw new Error('Unauthorized')`). Party-scoped endpoints use `await requirePartyRole(locals.user?.id, partyId, minimumRole)` from `lib/server/party/partyAccess.ts` (throws → 401, resolves to the user id). **Always `await` it** — `!isUserInParty(...)` without `await` is always false and silently skipped the check on 12 endpoints. When the body also carries a `gameSessionId`, add `await requireGameSessionInParty(gameSessionId, partyId)` so a caller can't pair their own party with someone else's session.
+- Role defaults: `admin` for party settings, members, invites, billing and session create/update/delete; any member (viewers included — they edit scenes from the play route) for scene writes and scene/marker asset uploads; any member may remove themself.
+- `apps/web/eslint.config.js` runs type-aware `no-floating-promises` / `no-misused-promises` on server files (`+server.ts`, `+*.server.ts`, `lib/server/**`, `hooks.server.ts`), so an un-awaited guard fails `pnpm run lint`.
+- `updatePartySchema` and the `createParty` body are whitelists — never accept `plan`, `stripeCustomerId` or other billing columns from a client.
+- Invite codes: emailed codes are stored as the bare SHA-256 and may auto-login the invited user on `/accept-invite`; codes from "Copy invite link" are stored with a `link:` prefix (`hashCopiedInviteCode`) and require a normal login. Never return a raw emailed code to a client.
+- Uploads: `/api/file/generatePresignedWriteUrl` only signs keys that pass `canUserWriteFileKey` (`folder/<uuid>.<ext>`; scene/marker assets need membership of the owning party).
 - **User rows**: `passwordHash` and `googleId` never leave the server. Read users with `safeUserColumns` / type them as `SafeUser` (both in `schema.ts`); `locals.user`, `getUser`, `getUserByEmail` are already safe. Only `getUserCredentialsByEmail` (login) and `updateUser` read the hash. Never `db.select().from(usersTable)` into a response, and select only the columns a page needs for other users (see `getPartyMembers`).
 - `updateUserSchema` is a whitelist (`name`, `email`, `avatarFileId`, `favoriteParty`, `googleId: null`). Never widen it to the full drizzle update schema — `role` and `emailVerified` live on the same row.
 

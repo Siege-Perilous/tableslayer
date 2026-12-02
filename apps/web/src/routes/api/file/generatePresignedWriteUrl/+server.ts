@@ -1,5 +1,5 @@
 import { apiFactory } from '#lib/factories/index.js';
-import { generatePresignedWriteUrl } from '#lib/server/index.js';
+import { canUserWriteFileKey, generatePresignedWriteUrl } from '#lib/server/index.js';
 import { z } from 'zod';
 
 const validationSchema = z.object({
@@ -18,10 +18,11 @@ const validationSchema = z.object({
 
 export const POST = apiFactory(
   async ({ body, locals }) => {
-    if (!locals.user?.id) {
+    const { fileName, contentType } = body;
+
+    if (!locals.user?.id || !(await canUserWriteFileKey(locals.user.id, fileName))) {
       throw new Error('Unauthorized');
     }
-    const { fileName, contentType } = body;
 
     // Generate presigned URL
     const signedUrl = await generatePresignedWriteUrl(fileName, contentType);

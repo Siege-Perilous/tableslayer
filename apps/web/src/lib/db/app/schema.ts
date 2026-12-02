@@ -271,7 +271,23 @@ export type InsertParty = typeof partyTable.$inferInsert;
 export type SelectParty = typeof partyTable.$inferSelect;
 export const selectPartySchema = createSelectSchema(partyTable);
 export const insertPartySchema = createInsertSchema(partyTable);
-export const updatePartySchema = createUpdateSchema(partyTable);
+// Only the fields a party admin may edit. Plan, billing and realtime-owned columns are set on the server.
+export const updatePartySchema = createUpdateSchema(partyTable).pick({
+  name: true,
+  avatarFileId: true,
+  pauseScreenFileId: true,
+  defaultTvSize: true,
+  defaultGridType: true,
+  defaultDisplaySizeX: true,
+  defaultDisplaySizeY: true,
+  defaultDisplayResolutionX: true,
+  defaultDisplayResolutionY: true,
+  defaultDisplayPaddingX: true,
+  defaultDisplayPaddingY: true,
+  defaultGridSpacing: true,
+  defaultLineThickness: true,
+  diagonalRule: true
+});
 
 // PARTY MEMBERS
 // PARTY MEMBERS
