@@ -10,7 +10,7 @@ const uploadBlobToR2 = async (blob: Blob, fileName: string, contentType: string)
   // Step 1: Fetch Presigned URL
   const presignedUrlResponse = await fetch('/api/file/generatePresignedWriteUrl', {
     method: 'POST',
-    body: JSON.stringify({ fileName, contentType }),
+    body: JSON.stringify({ fileName, contentType, contentLength: file.size }),
     headers: { 'Content-Type': 'application/json' }
   });
 
@@ -127,7 +127,7 @@ export const useUploadFileMutation = () => {
       // Step 1: Fetch Presigned URL
       const presignedUrlResponse = await fetch('/api/file/generatePresignedWriteUrl', {
         method: 'POST',
-        body: JSON.stringify({ fileName: basePath, contentType }),
+        body: JSON.stringify({ fileName: basePath, contentType, contentLength: file.size }),
         headers: { 'Content-Type': 'application/json' }
       });
 

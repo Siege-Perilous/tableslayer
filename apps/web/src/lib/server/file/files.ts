@@ -270,14 +270,30 @@ export const generatePresignedReadUrl = async (fileName: string): Promise<string
   return signedUrl;
 };
 
-export const generatePresignedWriteUrl = async (fileName: string, contentType: string): Promise<string> => {
+const MB = 1024 * 1024;
+
+// Mirrors the client-side limits in queries/file.ts: 100MB for video and GIF maps, 15MB for everything else
+export const getMaxUploadBytes = (contentType: string): number =>
+  contentType.startsWith('video/') || contentType === 'image/gif' ? 100 * MB : 15 * MB;
+
+// The content length and type are part of the signature, so the URL only accepts an upload of exactly
+// the size and type that were checked. The expiry only limits when the upload may start.
+export const generatePresignedWriteUrl = async (
+  fileName: string,
+  contentType: string,
+  contentLength: number
+): Promise<string> => {
   const command = new PutObjectCommand({
     Bucket: process.env.CLOUDFLARE_R2_BUCKET_NAME!,
     Key: fileName,
-    ContentType: contentType
+    ContentType: contentType,
+    ContentLength: contentLength
   });
 
-  const signedUrl = await getSignedUrl(r2, command, { expiresIn: 3600 });
+  const signedUrl = await getSignedUrl(r2, command, {
+    expiresIn: 15 * 60,
+    signableHeaders: new Set(['content-length', 'content-type'])
+  });
   return signedUrl;
 };
 
