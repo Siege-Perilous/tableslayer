@@ -1,4 +1,5 @@
-import { expect, test, type APIRequestContext, type Browser } from '@playwright/test';
+import { expect, test, type APIRequestContext } from '@playwright/test';
+import { signUpNewUser } from './helpers/test-helpers';
 
 // Authorization regression tests. User A is the stored test user (admin of a party created here).
 // User B is signed up fresh and acts first as an outsider, then as a viewer of A's party.
@@ -13,21 +14,6 @@ const UPLOAD_TEST_KEY = 'map/00000000-0000-4000-8000-00000000e2e0.png';
 
 const post = (request: APIRequestContext, endpoint: string, data: unknown) =>
   request.post(`/api/${endpoint}`, { data });
-
-const signUpNewUser = async (browser: Browser, baseURL: string, email: string) => {
-  const context = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
-  const page = await context.newPage();
-  await page.goto('/signup');
-  await page.waitForLoadState('load');
-  await page.getByTestId('signupSubmit').waitFor({ state: 'visible' });
-  await page.getByTestId('email').fill(email);
-  await page.getByTestId('password').fill('testpassword123');
-  await page.getByTestId('confirmPassword').fill('testpassword123');
-  await page.waitForTimeout(500);
-  await page.getByTestId('signupSubmit').click();
-  await page.waitForURL((url) => !url.pathname.startsWith('/signup'), { timeout: 30000 });
-  return { context, page };
-};
 
 test.describe('Party permissions', () => {
   test('outsiders and viewers cannot act on a party beyond their role', async ({ request, browser, baseURL }) => {

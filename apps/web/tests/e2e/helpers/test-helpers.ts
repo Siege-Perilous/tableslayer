@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Browser, type Page } from '@playwright/test';
 
 /**
  * Creates a party and returns its slug.
@@ -247,3 +247,22 @@ export async function gotoWithRetry(page: Page, url: string, maxRetries = 3) {
 
   throw lastError;
 }
+
+/**
+ * Signs up a brand new user in its own browser context. Use it when a test needs a second account, or
+ * needs per-user state (such as the checklist) that parallel tests on the shared account would overwrite.
+ */
+export const signUpNewUser = async (browser: Browser, baseURL: string, email: string) => {
+  const context = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
+  const page = await context.newPage();
+  await page.goto('/signup');
+  await page.waitForLoadState('load');
+  await page.getByTestId('signupSubmit').waitFor({ state: 'visible' });
+  await page.getByTestId('email').fill(email);
+  await page.getByTestId('password').fill('testpassword123');
+  await page.getByTestId('confirmPassword').fill('testpassword123');
+  await page.waitForTimeout(500);
+  await page.getByTestId('signupSubmit').click();
+  await page.waitForURL((url) => !url.pathname.startsWith('/signup'), { timeout: 30000 });
+  return { context, page };
+};
