@@ -16,14 +16,14 @@
     "release": "changeset && changeset version"
   },
   "devDependencies": {
-    "@changesets/changelog-github": "^1.0.1",
-    "@changesets/cli": "^3.0.3",
+    "@changesets/changelog-github": "^2.0.1",
+    "@changesets/cli": "^3.1.0",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.0",
-    "prettier": "^3.9.9",
+    "lint-staged": "^17.7.0",
+    "prettier": "^3.10.2",
     "prettier-plugin-organize-imports": "^4.3.0",
-    "prettier-plugin-svelte": "^4.1.1",
-    "turbo": "^2.11.4"
+    "prettier-plugin-svelte": "^4.2.0",
+    "turbo": "^2.11.14"
   },
   "lint-staged": {
     "*.{js,ts,svelte,css}": [
