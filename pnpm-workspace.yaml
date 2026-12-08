@@ -2,7 +2,24 @@ packages:
   - "apps/*"
   - "packages/*"
 
-minimumReleaseAge: 1440
+autoInstallPeers: true
+engineStrict: true
+
+overrides:
+  prosemirror-model: ^1.25.12
+
+# Supply-chain protection. Minutes; 4320 = 3 days.
+minimumReleaseAge: 4320
 
 minimumReleaseAgeExclude:
   - "@tableslayer/*"
+
+# Fail on a package that used to publish with provenance and no longer does.
+# Releases older than 30 days are exempt: old backports trip this check.
+trustPolicy: no-downgrade
+trustPolicyIgnoreAfter: 43200
+
+# Dependency install scripts are blocked unless listed here.
+allowBuilds:
+  esbuild: true
+  workerd: true

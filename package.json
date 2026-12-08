@@ -33,14 +33,9 @@
       "npx prettier --write"
     ]
   },
-  "packageManager": "pnpm@9.11.0+sha256.1c0e33f70e5df9eede84a357bdfa0b1f9dba6e58194628d48a1055756f553754",
+  "packageManager": "pnpm@12.26.0+sha512.5b4e5e08e703dcbc8bfe091e747d1cf70b3449d96da39137b050cb4904f3eaa4ce3cf9e45fb09a3290a64f03d8e8b370f95b90ef9a937fd00fb39f83348345a9",
   "engines": {
     "node": ">=22"
   },
-  "name": "@tableslayer",
-  "pnpm": {
-    "overrides": {
-      "prosemirror-model": "^1.25.12"
-    }
-  }
+  "name": "@tableslayer"
 }

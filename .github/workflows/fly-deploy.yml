@@ -58,8 +58,8 @@ jobs:
         # Secrets survive deploys, so putting the token after each deploy is idempotent
         # and also covers the very first deploy of a fresh worker.
         run: |
-          npx wrangler deploy --config partyserver/wrangler.jsonc --env production
-          echo "${{ secrets.INTERNAL_API_TOKEN }}" | npx wrangler secret put INTERNAL_API_TOKEN \
+          pnpm exec wrangler deploy --config partyserver/wrangler.jsonc --env production
+          echo "${{ secrets.INTERNAL_API_TOKEN }}" | pnpm exec wrangler secret put INTERNAL_API_TOKEN \
             --config partyserver/wrangler.jsonc --env production
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
