@@ -105,6 +105,11 @@
     "@tableslayer/ui#package": {
       "outputs": ["dist/**"]
     },
+    "@tableslayer/ui#build": {
+      "dependsOn": ["^build", "@tableslayer/ui#package"],
+      "inputs": ["$TURBO_DEFAULT", ".env*"],
+      "outputs": [".svelte-kit/**"]
+    },
     "web#dev": {
       "dependsOn": ["@tableslayer/ui#package"],
       "cache": false,

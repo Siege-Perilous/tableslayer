@@ -6,16 +6,21 @@ import { describe, expect, it } from 'vitest';
 // resolves two copies of any of them (e.g. prosemirror-view on 1.25.12 while
 // prosemirror-state is on 1.25.11), the editor throws "Can not convert ... to a
 // Fragment" on every keystroke and typing silently stops working. The weekly
-// dependency bump is the usual way this creeps in; the root package.json
-// `pnpm.overrides` keeps prosemirror-model pinned to a single version.
+// dependency bump is the usual way this creeps in; `overrides` in
+// pnpm-workspace.yaml keeps prosemirror-model pinned to a single version.
 const DEDUPED_PACKAGES = /^(prosemirror-[a-z-]+|@tiptap\/[a-z-]+)$/;
 
 const lockfile = readFileSync(join(__dirname, '../../../../pnpm-lock.yaml'), 'utf8');
 
 const resolvedVersions = () => {
   const versions = new Map<string, Set<string>>();
-  const packagesSection = lockfile.split(/^packages:$/m)[1]?.split(/^snapshots:$/m)[0] ?? '';
-  for (const line of packagesSection.split('\n')) {
+  // The lockfile holds several YAML documents (pnpm itself, then the workspace),
+  // each with its own `packages:` section.
+  const packageLines = lockfile
+    .split(/^packages:$/m)
+    .slice(1)
+    .flatMap((section) => section.split(/^snapshots:$/m)[0].split('\n'));
+  for (const line of packageLines) {
     const match = line.match(/^ {2}'?(@?[^@'\s]+)@(\d+\.\d+\.\d+[^'(:]*)'?:$/);
     if (!match) continue;
     const [, name, version] = match;
@@ -39,6 +44,6 @@ describe('editor dependency dedupe', () => {
     const duplicates = [...versions.entries()]
       .filter(([, set]) => set.size > 1)
       .map(([name, set]) => `${name}: ${[...set].join(', ')}`);
-    expect(duplicates, 'run `pnpm dedupe` or fix pnpm.overrides in the root package.json').toEqual([]);
+    expect(duplicates, 'run `pnpm dedupe` or fix overrides in pnpm-workspace.yaml').toEqual([]);
   });
 });

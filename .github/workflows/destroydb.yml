@@ -24,7 +24,7 @@ jobs:
         working-directory: apps/web
         run: |
           echo "Deleting realtime worker for PR #${{ github.event.pull_request.number }}"
-          npx wrangler delete --config partyserver/wrangler.jsonc \
+          pnpm exec wrangler delete --config partyserver/wrangler.jsonc \
             --name tableslayer-realtime-pr-${{ github.event.pull_request.number }} --force \
             || echo "Realtime worker not found or already deleted"
         env:
