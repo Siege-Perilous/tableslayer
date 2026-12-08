@@ -1,5 +1,11 @@
 # @tableslayer/ui
 
+## 0.3.1
+
+### Patch Changes
+
+- Update dependencies (tiptap, shiki, marked, svelte and tooling)
+
 ## 0.3.0
 
 ### Minor Changes
