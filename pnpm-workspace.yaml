@@ -5,6 +5,12 @@ packages:
 autoInstallPeers: true
 engineStrict: true
 
+# pnpm 9 exposed these to every workspace package by default; pnpm 12 does not.
+# apps/* and packages/ui run eslint, which is only a dependency of config-eslint.
+publicHoistPattern:
+  - "*eslint*"
+  - "*prettier*"
+
 overrides:
   prosemirror-model: ^1.25.12
 
