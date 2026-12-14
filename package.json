@@ -19,11 +19,11 @@
     "@changesets/changelog-github": "^2.0.1",
     "@changesets/cli": "^3.1.0",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.3",
+    "lint-staged": "^17.7.0",
     "prettier": "^3.10.2",
     "prettier-plugin-organize-imports": "^4.3.0",
     "prettier-plugin-svelte": "^4.2.0",
-    "turbo": "^2.11.13"
+    "turbo": "^2.11.14"
   },
   "lint-staged": {
     "*.{js,ts,svelte,css}": [
@@ -33,7 +33,7 @@
       "npx prettier --write"
     ]
   },
-  "packageManager": "pnpm@12.26.0+sha512.5b4e5e08e703dcbc8bfe091e747d1cf70b3449d96da39137b050cb4904f3eaa4ce3cf9e45fb09a3290a64f03d8e8b370f95b90ef9a937fd00fb39f83348345a9",
+  "packageManager": "pnpm@12.29.0+sha512.deae9ae2928a517c74b622f46829a861265c024d8a26f0900d551a894f026951b8c3a8bfa09cccda152d354adae29fdea33667f67ad6b19c079450a5239a2871",
   "engines": {
     "node": ">=22"
   },
