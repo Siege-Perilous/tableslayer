@@ -1,5 +1,11 @@
 # @tableslayer/ui
 
+## 0.3.2
+
+### Patch Changes
+
+- Update dependencies (tiptap 3.35.2, shiki 4.6.1, tabler icons 3.57.0)
+
 ## 0.3.1
 
 ### Patch Changes
