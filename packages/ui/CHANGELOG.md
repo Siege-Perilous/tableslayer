@@ -1,5 +1,11 @@
 # @tableslayer/ui
 
+## 0.3.3
+
+### Patch Changes
+
+- Update dependencies (svelte, @sveltejs/kit, vite, svelte-check, marked, @tabler/icons-svelte)
+
 ## 0.3.2
 
 ### Patch Changes
