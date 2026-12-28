@@ -1,5 +1,11 @@
 # @tableslayer/ui
 
+## 0.3.4
+
+### Patch Changes
+
+- Update dependencies (@floating-ui/dom, @tabler/icons-svelte, @tiptap/*, shiki and dev tooling)
+
 ## 0.3.3
 
 ### Patch Changes
